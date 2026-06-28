@@ -1,0 +1,14 @@
+{
+  "name": "etonnes-theme",
+  "private": true,
+  "scripts": {
+    "dev": "bud dev",
+    "build": "bud build"
+  },
+  "devDependencies": {
+    "@roots/bud": "^6.20",
+    "@roots/bud-tailwindcss": "^6.20",
+    "@roots/sage": "^6.20",
+    "tailwindcss": "^3.4"
+  }
+}

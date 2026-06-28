@@ -1,0 +1,23 @@
+# === Bedrock / WordPress ===
+.env
+web/wp/
+web/app/uploads/
+vendor/
+web/app/plugins/
+# keep mu-plugins but ignore composer-managed ones
+web/app/mu-plugins/*/
+!web/app/mu-plugins/etonnes-core/
+
+# === Theme build output ===
+web/app/themes/etonnes-theme/public/
+web/app/themes/etonnes-theme/node_modules/
+web/app/themes/etonnes-theme/vendor/
+
+# === System ===
+.DS_Store
+Thumbs.db
+*.log
+
+# === Claude ===
+.claude/
+PROJECT.md
