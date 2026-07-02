@@ -13,8 +13,9 @@ class App extends Composer
     {
         $flash = get_posts(['post_type' => 'flash-info', 'posts_per_page' => 1]);
         $activeFlash = null;
+        $cfReady = function_exists('carbon_get_post_meta');
 
-        if ($flash) {
+        if ($flash && $cfReady) {
             $post = $flash[0];
             if (carbon_get_post_meta($post->ID, 'flash_active')) {
                 $activeFlash = [
@@ -28,13 +29,16 @@ class App extends Composer
             }
         }
 
+        $cfTheme = $cfReady && function_exists('carbon_get_theme_option');
+
         return [
-            'flash'        => $activeFlash,
-            'helloasso'    => carbon_get_theme_option('helloasso_url'),
-            'instagram'    => carbon_get_theme_option('instagram_url'),
-            'contact_phone'=> carbon_get_theme_option('contact_phone'),
-            'contact_email'=> carbon_get_theme_option('contact_email'),
-            'contact_addr' => carbon_get_theme_option('contact_address'),
+            'flash'         => $activeFlash,
+            'helloasso'     => $cfTheme ? carbon_get_theme_option('helloasso_url') : '',
+            'mailchimp'     => $cfTheme ? carbon_get_theme_option('mailchimp_form_url') : '',
+            'instagram'     => $cfTheme ? carbon_get_theme_option('instagram_url') : '',
+            'contact_phone' => $cfTheme ? carbon_get_theme_option('contact_phone') : '',
+            'contact_email' => $cfTheme ? carbon_get_theme_option('contact_email') : '',
+            'contact_addr'  => $cfTheme ? carbon_get_theme_option('contact_address') : '',
         ];
     }
 }

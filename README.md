@@ -8,11 +8,11 @@ Association website built on [Bedrock](https://roots.io/bedrock/) + [Sage 10](ht
 
 | Tool | Version |
 |------|---------|
-| PHP | ≥ 8.1 |
+| PHP | ≥ 8.2 |
 | Composer | ≥ 2 |
 | Node.js | ≥ 20 (LTS) |
 | MySQL / MariaDB | ≥ 8 / 10.6 |
-| Local dev proxy | [Laragon](https://laragon.org), [Valet](https://laravel.com/docs/valet), or similar |
+| Local web server | WAMP, Laragon, or similar |
 
 ---
 
@@ -21,10 +21,12 @@ Association website built on [Bedrock](https://roots.io/bedrock/) + [Sage 10](ht
 ### 1. Clone and install PHP dependencies
 
 ```bash
-git clone <repo-url> etonnes-wp
-cd etonnes-wp
+git clone <repo-url> asso-wp
+cd asso-wp
 composer install
 ```
+
+The `composer install` step also generates `web/app/mu-plugins/bedrock-autoloader.php` (via the post-autoload-dump script). If that file is ever missing, run `composer dump-autoload` to regenerate it.
 
 ### 2. Configure environment
 
@@ -35,43 +37,65 @@ cp .env.example .env
 Edit `.env` and fill in:
 
 - `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`
-- `WP_HOME` — your local URL, e.g. `http://etonnes.test`
+- `WP_HOME` — your local URL, e.g. `http://localhost:8000`
+- `WP_SITEURL` — leave as `${WP_HOME}/wp`
 - Auth keys and salts from **https://roots.io/salts.html**
 
 ### 3. Create the database
 
+In HeidiSQL (or any MySQL client):
+
+- Connect to `127.0.0.1` **without specifying a database** (leave the "Bases de données" field empty)
+- Once connected: right-click → **Create database**
+  - Name: matches your `DB_NAME`
+  - Collation: `utf8mb4_unicode_ci`
+
+Or via SQL:
+
 ```sql
-CREATE DATABASE etonnes_wp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE les_etonnees CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 4. Install WordPress
+### 4. Start the local server
 
-Point your local dev server at `web/` as the document root, then visit `http://etonnes.test/wp/wp-admin/install.php`.
+```bash
+# From the project root
+php -S localhost:8000 -t web
+```
 
-### 5. Install and build the theme
+Keep this terminal open while developing.
+
+### 5. Install WordPress
+
+Visit `http://localhost:8000/wp/wp-admin/install.php` in your browser. WordPress will create all its tables and ask you to create an admin account.
+
+### 6. Install and build the theme
+
+In a second terminal:
 
 ```bash
 cd web/app/themes/etonnes-theme
 composer install
 npm install
-npm run dev       # watch mode
-npm run build     # production build
+npm run build     # or: npm run dev (watch mode)
 ```
 
-### 6. Activate the theme
+### 7. Activate the theme
 
-In WP Admin → Appearance → Themes, activate **Les Étonné.e.s**.
+WP Admin → Appearance → Themes → activate **Les Étonné.e.s**.
 
-The `etonnes-core` mu-plugin is auto-loaded — no activation needed.
+The `etonnes-core` mu-plugin is auto-loaded by Bedrock — no manual activation needed.
 
 ---
 
 ## Day-to-day development
 
 ```bash
-# From theme directory
-npm run dev    # hot reload via Bud
-npm run build  # minified production assets
+# Start the PHP server (project root)
+php -S localhost:8000 -t web
+
+# In another terminal (theme directory)
+npm run dev
 ```
 
 ---
@@ -82,7 +106,9 @@ npm run build  # minified production assets
 |-------|--------|-----|
 | WP boilerplate | **Bedrock** | Composer-managed WP, `.env` config, clean folder structure |
 | Theme | **Sage 10 + Blade** | Blade templating, View Composers keep logic out of templates |
-| Asset pipeline | **Bud.js** | Fast, Webpack-based, first-class Sage integration |
+| Asset pipeline | **Vite + laravel-vite-plugin** | Fast, HMR, first-class Sage integration |
+| CSS | **Tailwind CSS v4** | Utility-first, no config file needed |
+| JS | **Alpine.js** | Lightweight reactivity for nav, banners, carousels |
 | Custom fields | **Carbon Fields** | Free, no ACF licence needed, PHP-first API |
 | Custom post types | **MU Plugin** (`etonnes-core`) | Registered in code, not in the DB — survives theme changes |
 | Calendar | **FullCalendar** | Accessible, i18n, REST-API compatible |
@@ -116,19 +142,31 @@ npm run build  # minified production assets
 
 ## WordPress page setup
 
-After install, create these pages (slug → template note):
+### 1. Permalink structure (do this first)
 
-| Page title | Slug | Notes |
-|---|---|---|
-| Accueil | `/` | Set as static front page |
-| Les cantines | `cantines` | List all `canteen` CPT posts |
-| Événements | `evenements` | Archive at `/evenements/` |
-| Ateliers | `ateliers` | Archive at `/ateliers/` |
-| Calendrier | `calendrier` | Blade: `page-calendar` |
-| Qui sommes-nous ? | `qui-sommes-nous` | Standard page |
-| Nous soutenir | `nous-soutenir` | Blade: `page-support` |
-| Archives | `archives` | Standard WP archive |
-| Newsletter | `newsletter` | Blade: `page-newsletter` |
+WP Admin → **Settings → Permalinks** → select **"Post name"**. Required for clean URLs.
+
+### 2. Pages to create
+
+Go to WP Admin → **Pages → Add New**. The Blade template is resolved from the page slug.
+
+| Page title | Slug | URL | Notes |
+|---|---|---|---|
+| Calendrier | `calendrier` | `/calendrier/` | Uses `page-calendrier.blade.php` |
+| Qui sommes-nous ? | `qui-sommes-nous` | `/qui-sommes-nous/` | Standard page template |
+| Nous soutenir | `nous-soutenir` | `/nous-soutenir/` | Uses `page-nous-soutenir.blade.php` |
+| Newsletter | `newsletter` | `/newsletter/` | Uses `page-newsletter.blade.php` |
+
+No page needed for the homepage (`front-page.blade.php` is automatic) or for CPT archives:
+- `/evenements/` — event archive, registered by the CPT
+- `/cantines/` — canteen archive, registered by the CPT
+
+### 3. Navigation menu
+
+WP Admin → **Appearance → Menus**:
+1. Create a menu named "Navigation principale"
+2. Add links: homepage, `/evenements/`, `/cantines/`, `/calendrier/`, `/qui-sommes-nous/`, etc.
+3. Assign it to the **"Navigation principale"** location
 
 ---
 
@@ -136,14 +174,14 @@ After install, create these pages (slug → template note):
 
 - **Yoast SEO** — meta, sitemap
 - **Wordfence** — security, rate limiting
-- **Carbon Fields** — custom fields (loaded via Composer)
+- **Carbon Fields** — custom fields (loaded via Composer, not as a WP plugin)
 
 ---
 
 ## Deployment
 
 1. Set `WP_ENV=production` in `.env`
-2. Run `npm run build` in the theme before pushing
+2. Run `npm run build` in the theme
 3. `composer install --no-dev --optimize-autoloader` on the server
 4. Point server document root to `web/`
 

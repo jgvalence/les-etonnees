@@ -2,11 +2,14 @@
 .env
 web/wp/
 web/app/uploads/
+web/app/cache/
+web/app/languages/
 vendor/
 web/app/plugins/
 # keep mu-plugins but ignore composer-managed ones
 web/app/mu-plugins/*/
 !web/app/mu-plugins/etonnes-core/
+!web/app/mu-plugins/bedrock-autoloader.php
 
 # === Theme build output ===
 web/app/themes/etonnes-theme/public/

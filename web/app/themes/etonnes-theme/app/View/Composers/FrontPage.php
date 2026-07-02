@@ -13,7 +13,7 @@ class FrontPage extends Composer
         return [
             'news'     => $this->latestNews(),
             'events'   => $this->featuredEvents(),
-            'gallery'  => carbon_get_theme_option('home_gallery') ?: [],
+            'gallery'  => function_exists('carbon_get_theme_option') ? (carbon_get_theme_option('home_gallery') ?: []) : [],
             'partners' => $this->partners(),
         ];
     }
@@ -30,12 +30,18 @@ class FrontPage extends Composer
     private function featuredEvents(): array
     {
         return get_posts([
-            'post_type'      => ['event', 'workshop'],
+            'post_type'      => 'event',
             'posts_per_page' => 4,
             'post_status'    => 'publish',
-            'meta_key'       => '_etonnes_event_start',
             'orderby'        => 'meta_value',
+            'meta_key'       => '_event_start',
             'order'          => 'ASC',
+            'meta_query'     => [[
+                'key'     => '_event_start',
+                'value'   => date('Y-m-d H:i:s'),
+                'compare' => '>=',
+                'type'    => 'DATETIME',
+            ]],
         ]);
     }
 
@@ -45,8 +51,7 @@ class FrontPage extends Composer
             'post_type'      => 'partner',
             'posts_per_page' => -1,
             'post_status'    => 'publish',
-            'meta_key'       => '_etonnes_partner_order',
-            'orderby'        => 'meta_value_num',
+            'orderby'        => 'title',
             'order'          => 'ASC',
         ]);
     }

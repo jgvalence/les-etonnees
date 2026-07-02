@@ -1,16 +1,23 @@
 <?php
 
-// Sage 10 entry point — boot the theme via the service provider
-if (! defined('ABSPATH')) {
-    exit;
+use App\Providers\ThemeServiceProvider;
+use Roots\Acorn\Application;
+
+if (! file_exists($composer = __DIR__ . '/vendor/autoload.php')) {
+    wp_die(__('Error locating autoloader. Please run <code>composer install</code>.', 'etonnes'));
 }
 
-// Load Composer autoloader for the theme
-if (file_exists($autoloader = __DIR__ . '/vendor/autoload.php')) {
-    require_once $autoloader;
-}
+require $composer;
 
-// Boot Sage
-(new \Roots\Acorn\Application(
-    getInstance: fn () => \Roots\Acorn\Application::getInstance(),
-))->boot();
+Application::configure()
+    ->withProviders([
+        ThemeServiceProvider::class,
+    ])
+    ->boot();
+
+collect(['setup'])
+    ->each(function ($file) {
+        if (! locate_template($file = "app/{$file}.php", true, true)) {
+            wp_die(sprintf(__('Error locating <code>%s</code>.', 'etonnes'), $file));
+        }
+    });

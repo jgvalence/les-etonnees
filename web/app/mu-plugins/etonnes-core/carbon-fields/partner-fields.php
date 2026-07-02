@@ -14,5 +14,7 @@ Container::make('post_meta', __('Détails du partenaire', 'etonnes'))
                 'trust'      => __('Ils nous font confiance', 'etonnes'),
             ]),
         Field::make('checkbox', 'partner_show_home', __('Afficher sur l\'accueil', 'etonnes')),
-        Field::make('number', 'partner_order', __('Ordre d\'affichage', 'etonnes')),
+        Field::make('text', 'partner_order', __('Ordre d\'affichage', 'etonnes'))
+            ->set_attribute('type', 'number')
+            ->set_attribute('min', '0'),
     ]);
